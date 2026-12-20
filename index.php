@@ -31,7 +31,7 @@ require __DIR__ . '/includes/header.php';
             <h1 class="st-title st-title--xl">SkillTree</h1>
             <p class="st-lead">Your semester, mapped as a learning journey.</p>
             <p class="st-muted">
-                See every lesson, assignment and quiz of your semester as one tree.
+                See every lesson, exercise and project of your semester as one tree.
                 Know what you have finished, what you can start now, and what each
                 skill unlocks.
             </p>
@@ -69,17 +69,17 @@ require __DIR__ . '/includes/header.php';
                 <div class="st-level">
                     <div class="st-node st-node--locked flex flex-col justify-center">
                         <span class="st-node__title"><?= st_status_icon('locked') ?> DOM Manipulation</span>
-                        <span class="st-node__meta">Locked · Assignment</span>
+                        <span class="st-node__meta">Locked · Exercise</span>
                     </div>
                     <div class="st-node st-node--locked flex flex-col justify-center">
                         <span class="st-node__title"><?= st_status_icon('locked') ?> JavaScript Events</span>
-                        <span class="st-node__meta">Locked · Assessment</span>
+                        <span class="st-node__meta">Locked · Project</span>
                     </div>
                 </div>
                 <div class="st-level">
                     <div class="st-node st-node--locked flex flex-col justify-center">
                         <span class="st-node__title"><?= st_status_icon('locked') ?> Interactive Project</span>
-                        <span class="st-node__meta">Locked · Research</span>
+                        <span class="st-node__meta">Locked · Lesson</span>
                     </div>
                 </div>
             </div>
@@ -96,7 +96,7 @@ require __DIR__ . '/includes/header.php';
             </article>
             <article class="st-card">
                 <p class="st-kicker"><span class="st-badge">2</span> Choose what to do</p>
-                <p class="mb-0">Open any skill that is available. Each one has instructions, videos and links to read or watch.</p>
+                <p class="mb-0">Open any skill that is available. Each one has instructions, lesson text and links to follow.</p>
             </article>
             <article class="st-card">
                 <p class="st-kicker"><span class="st-badge">3</span> Mark it complete</p>

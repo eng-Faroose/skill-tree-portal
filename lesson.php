@@ -3,7 +3,7 @@
 /*
  * lesson.php
  * -----------------------------------------------------------------------------
- * One skill in full: description, instructions, video, links, prerequisites,
+ * One skill in full: description, instructions, links, prerequisites,
  * what it unlocks, and the "Mark complete" action.
  *
  * URL:   lesson.php?id=SKILL_ID
@@ -67,7 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $wasDone = ($before['skills_by_id'][$skillId]['status'] ?? '') === 'completed';
 
             // completeSkill() throws DomainException when prerequisites are missing.
-            completeSkill($pdo, $userId, $skillId);
+            completeSkill($pdo, $userId, $skillId, $_POST['answer'] ?? null);
 
             if ($wasDone) {
                 flash('info', 'You had already completed this skill.');
@@ -101,7 +101,6 @@ $tree      = st_build_semester_tree($pdo, $semesterId, $userId);
 $skill     = $tree['skills_by_id'][$skillId];
 $status    = $skill['status'];
 $resources = getSkillResources($pdo, $skillId);
-$video     = st_video_embed($skill['video_url']);
 $deadline  = st_format_deadline($skill['deadline']);
 $course    = null;
 foreach ($tree['courses'] as $candidate) {
@@ -151,26 +150,6 @@ require __DIR__ . '/includes/header.php';
                 <p class="st-lead"><?= st_e($skill['description']) ?></p>
             <?php endif; ?>
 
-            <?php if ($video !== null): ?>
-                <section class="st-card" aria-label="Video">
-                    <h2 class="st-section-title">Video</h2>
-                    <?php if ($video['type'] === 'iframe'): ?>
-                        <div class="ratio ratio-16x9">
-                            <iframe src="<?= st_e($video['url']) ?>" title="<?= st_e($skill['title']) ?> video"
-                                    loading="lazy" allowfullscreen
-                                    referrerpolicy="strict-origin-when-cross-origin"
-                                    allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"></iframe>
-                        </div>
-                    <?php elseif ($video['type'] === 'video'): ?>
-                        <video class="w-100 rounded" controls preload="metadata" src="<?= st_e($video['url']) ?>">
-                            Your browser cannot play this video.
-                        </video>
-                    <?php else: ?>
-                        <p class="mb-0"><a href="<?= st_e($video['url']) ?>" target="_blank" rel="noopener noreferrer">Watch the video (opens in a new tab)</a></p>
-                    <?php endif; ?>
-                </section>
-            <?php endif; ?>
-
             <section class="st-card" aria-label="Instructions">
                 <h2 class="st-section-title">Instructions</h2>
                 <?php if ($skill['instructions'] !== ''): ?>
@@ -215,6 +194,10 @@ require __DIR__ . '/includes/header.php';
                     <input type="hidden" name="action" value="complete">
                     <input type="hidden" name="skill_id" value="<?= (int) $skillId ?>">
                     <input type="hidden" name="csrf" value="<?= st_e(st_csrf_token()) ?>">
+                    <?php if ($skill['type'] !== 'lesson'): ?>
+                        <label class="st-kicker mb-1" for="answer">Your answer (required)</label>
+                        <textarea class="form-control form-control-sm mb-2" id="answer" name="answer" rows="4" required></textarea>
+                    <?php endif; ?>
                     <button class="st-btn st-btn--primary w-100" type="submit">Mark complete</button>
                 </form>
             <?php else: ?>

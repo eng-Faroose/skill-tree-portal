@@ -32,7 +32,7 @@ require_once __DIR__ . '/functions.php';
  * ========================================================================= */
 
 const ST_STATUSES    = ['completed', 'available', 'upcoming', 'locked'];
-const ST_SKILL_TYPES = ['lesson', 'assignment', 'assessment', 'research', 'other'];
+const ST_SKILL_TYPES = ['lesson', 'exercise', 'project', 'other'];
 
 /** Escape text for safe output inside HTML. */
 function st_e($value): string
@@ -56,9 +56,8 @@ function st_type_label(string $type): string
 {
     switch ($type) {
         case 'lesson':     return 'Lesson';
-        case 'assignment': return 'Assignment';
-        case 'assessment': return 'Assessment';
-        case 'research':   return 'Research';
+        case 'exercise':   return 'Exercise';
+        case 'project':    return 'Project';
         default:           return 'Activity';
     }
 }
@@ -315,7 +314,7 @@ function st_progress(int $done, int $total): array
  *   'skills_by_id' => [ id => skill ],      // quick lookup across all courses
  * ]
  *
- * Each skill: id, course_id, title, description, type, instructions, video_url,
+ * Each skill: id, course_id, title, description, type, instructions,
  *   deadline (null until the schema gets that column), position, status, level,
  *   prerequisite_ids, missing_prerequisite_ids.
  */
@@ -379,7 +378,6 @@ function st_build_semester_tree(PDO $pdo, int $semesterId, int $userId, array $s
                 'description'              => (string) ($row['description'] ?? ''),
                 'type'                     => st_normalize_type($row['skill_type'] ?? ''),
                 'instructions'             => (string) ($row['instructions'] ?? ''),
-                'video_url'                => (string) ($row['video_url'] ?? ''),
                 'deadline'                 => $row['deadline'] ?? null,
                 'position'                 => (int) $row['position'],
                 'status'                   => $status,
@@ -493,56 +491,4 @@ function st_dependents(array $tree, int $skillId): array
         }
     }
     return $found;
-}
-
-/**
- * Turn a pasted video address into something safe to show.
- *
- * Returns one of:
- *   ['type' => 'iframe', 'url' => embed address]   YouTube or Vimeo
- *   ['type' => 'video',  'url' => file address]    direct .mp4 / .webm / .ogg
- *   ['type' => 'link',   'url' => address]         any other http(s) page
- *   null                                           empty or not http(s)
- *
- * Only addresses we rebuild ourselves go into an iframe, so a student can never
- * be sent to an arbitrary page inside the embed frame.
- */
-function st_video_embed(?string $url): ?array
-{
-    $url = st_safe_url($url);
-    if ($url === '') {
-        return null;
-    }
-
-    $parts = parse_url($url);
-    $host  = strtolower(preg_replace('/^www\./i', '', $parts['host'] ?? ''));
-    $path  = $parts['path'] ?? '';
-    parse_str($parts['query'] ?? '', $query);
-
-    // YouTube: watch?v=ID, youtu.be/ID, /embed/ID, /shorts/ID
-    $youtubeId = '';
-    if (in_array($host, ['youtube.com', 'm.youtube.com', 'youtube-nocookie.com'], true)) {
-        if (!empty($query['v'])) {
-            $youtubeId = (string) $query['v'];
-        } elseif (preg_match('#^/(?:embed|shorts)/([^/?]+)#', $path, $m)) {
-            $youtubeId = $m[1];
-        }
-    } elseif ($host === 'youtu.be' && preg_match('#^/([^/?]+)#', $path, $m)) {
-        $youtubeId = $m[1];
-    }
-    if ($youtubeId !== '' && preg_match('/^[A-Za-z0-9_-]{6,15}$/', $youtubeId)) {
-        return ['type' => 'iframe', 'url' => 'https://www.youtube-nocookie.com/embed/' . $youtubeId];
-    }
-
-    // Vimeo: vimeo.com/123456789
-    if (($host === 'vimeo.com' || $host === 'player.vimeo.com') && preg_match('#/(\d{5,12})(?:$|[/?])#', $path . '?', $m)) {
-        return ['type' => 'iframe', 'url' => 'https://player.vimeo.com/video/' . $m[1]];
-    }
-
-    // A video file we can play with the browser's own player.
-    if (preg_match('/\.(mp4|webm|ogg)$/i', $path)) {
-        return ['type' => 'video', 'url' => $url];
-    }
-
-    return ['type' => 'link', 'url' => $url];
 }

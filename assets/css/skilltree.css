@@ -463,7 +463,6 @@
     padding: 16px;
 }
 .st-card .st-section-title { margin-bottom: 12px; }
-.st-card iframe, .st-card video { display: block; width: 100%; border: 0; border-radius: 8px; background: #000; }
 
 .st-resource { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 14px; }
 

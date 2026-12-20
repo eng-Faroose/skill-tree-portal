@@ -9,7 +9,7 @@ Project 14: a small university team project. Semesters contain courses; courses 
 | Name | Branch | Files |
 |------|--------|-------|
 | Fares | `auth-layout` | `includes/init.php`, `includes/header.php`, `includes/footer.php`, `login.php`, `register.php`, `logout.php`, `assets/css/style.css`, `assets/js/main.js`, `README.md`, `.gitignore` |
-| Mohammad Ahmed | `student-pages` | `index.php`, `skilltree.php`, `lesson.php`, `assets/css/skilltree.css` |
+| Mohammad Ahmed | `student-pages` | `index.php`, `skilltree.php`, `lesson.php`, `includes/tree.php`, `assets/js/skilltree.js`, `assets/css/skilltree.css` |
 | Mohamed Al shaer | `data-layer` | `includes/functions.php`, `database/schema.sql`, `database/seed.sql`, `database/demo-users.php` |
 | Jana Mohamed | `dashboard-admin` | `dashboard.php`, `admin.php`, `assets/css/dashboard.css` |
 
@@ -22,10 +22,10 @@ Project 14: a small university team project. Semesters contain courses; courses 
    Expect two lines starting `Demo accounts ready:` and `Student progress:`. This step is required because SQL cannot produce bcrypt password hashes, so `seed.sql` does not insert users. It also seeds test progress for the student account.
 4. Start the site. From the project folder:
    `C:\xampp\php\php.exe -S localhost:8000`
-5. Open http://localhost:8000/login.php (`index.php` is still being written by Mohammad Ahmed).
+5. Open http://localhost:8000 → landing page (`index.php`).
 6. Log in: `admin@portal.test` / `admin123`, or `student@portal.test` / `student123`.
 
-Prefer Apache? Copy this folder to `C:\xampp\htdocs\skill-tree-portal`, start Apache, and use http://localhost/skill-tree-portal/login.php instead of step 4.
+Prefer Apache? Copy this folder to `C:\xampp\htdocs\skill-tree-portal`, start Apache, and use http://localhost/skill-tree-portal/ instead of step 4.
 
 Database settings are at the top of `includes/init.php` (XAMPP default: user `root`, empty password).
 

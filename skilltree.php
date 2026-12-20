@@ -226,9 +226,6 @@ require __DIR__ . '/includes/header.php';
                         <?php if ($deadline !== ''): ?>
                             <span class="st-chip">Due <?= st_e($deadline) ?></span>
                         <?php endif; ?>
-                        <?php if ($skill['video_url'] !== ''): ?>
-                            <span class="st-chip">Video</span>
-                        <?php endif; ?>
                     </div>
 
                     <?php if ($skill['description'] !== ''): ?>
@@ -264,7 +261,7 @@ require __DIR__ . '/includes/header.php';
                     <div class="st-actions">
                         <a class="st-btn st-btn--outline" href="lesson.php?id=<?= (int) $skill['id'] ?>">Open lesson</a>
 
-                        <?php if ($skill['status'] === 'available'): ?>
+                        <?php if ($skill['status'] === 'available' && $skill['type'] === 'lesson'): ?>
                             <!-- Handled by lesson.php: re-checks prerequisites on the server -->
                             <form method="post" action="lesson.php?id=<?= (int) $skill['id'] ?>">
                                 <input type="hidden" name="action" value="complete">
@@ -272,6 +269,8 @@ require __DIR__ . '/includes/header.php';
                                 <input type="hidden" name="csrf" value="<?= st_e(st_csrf_token()) ?>">
                                 <button class="st-btn st-btn--primary" type="submit">Mark complete</button>
                             </form>
+                        <?php elseif ($skill['status'] === 'available'): ?>
+                            <span class="st-muted small">Open the lesson to submit your answer.</span>
                         <?php elseif ($skill['status'] === 'completed'): ?>
                             <span class="st-muted small">You completed this skill.</span>
                         <?php else: ?>
