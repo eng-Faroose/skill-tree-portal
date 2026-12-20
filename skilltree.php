@@ -177,7 +177,8 @@ require __DIR__ . '/includes/header.php';
                                data-skill-id="<?= (int) $skill['id'] ?>"
                                data-status="<?= st_e($skill['status']) ?>"
                                data-prereqs="<?= st_e(implode(',', $skill['prerequisite_ids'])) ?>"
-                               aria-label="<?= st_e($skill['title']) ?>, <?= st_e(st_type_label($skill['type'])) ?>, <?= st_e($label) ?>">
+                               aria-label="<?= st_e($skill['title']) ?>, <?= st_e(st_type_label($skill['type'])) ?>, <?= st_e($label) ?>"
+                               aria-controls="st-detail-<?= (int) $skill['id'] ?>">
                                 <span class="st-node__title">
                                     <?= st_status_icon($skill['status']) ?>
                                     <?= st_e($skill['title']) ?>
@@ -204,7 +205,7 @@ require __DIR__ . '/includes/header.php';
         </section>
 
         <!-- D. Skill details panel (filled in by skilltree.js) -->
-        <aside class="st-details" id="st-details" aria-live="polite">
+        <aside class="st-details" id="st-details" aria-live="polite" aria-label="Selected skill details">
             <p class="st-kicker"><span class="st-badge">2</span> Skill details</p>
             <div class="st-details__placeholder" id="st-details-empty">
                 <p class="mb-1"><strong>Select a skill</strong></p>

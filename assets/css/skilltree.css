@@ -41,6 +41,10 @@
 
 .st-shell a { color: var(--st-lavender); }
 .st-shell a:hover { color: var(--st-offwhite); }
+.st-shell a:focus-visible {
+    outline: 3px solid rgba(134, 108, 242, .65);
+    outline-offset: 3px;
+}
 
 .st-muted { color: var(--st-lavender); }
 
@@ -155,7 +159,7 @@
     line-height: 1.5;
     text-decoration: none;
     cursor: pointer;
-    min-height: 34px;
+    min-height: 44px;
 }
 
 .st-btn--primary {
@@ -294,6 +298,7 @@
 }
 
 .st-node:hover { filter: brightness(1.15); }
+.st-node { cursor: pointer; }
 
 .st-node:focus-visible,
 .st-node.is-selected {
@@ -355,6 +360,7 @@
 /* ---------- 10. Details panel ---------------------- */
 
 .st-details {
+    scroll-margin-top: 16px;
     background: var(--st-navy-2);
     border: 1px solid var(--st-card-border);
     border-radius: 12px;
@@ -457,7 +463,7 @@
     padding: 16px;
 }
 .st-card .st-section-title { margin-bottom: 12px; }
-.st-card iframe, .st-card video { border: 0; border-radius: 8px; background: #000; }
+.st-card iframe, .st-card video { display: block; width: 100%; border: 0; border-radius: 8px; background: #000; }
 
 .st-resource { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 14px; }
 
@@ -502,3 +508,38 @@
 @media (min-width: 800px) { .st-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 .st-legend--wide { justify-content: flex-start; border-top: 0; margin-top: 12px; padding-top: 0; }
+/* ---------- 16. Accessibility and final responsive polish ---------------- */
+
+.st-btn:focus-visible {
+    outline: 3px solid rgba(134, 108, 242, .65);
+    outline-offset: 3px;
+}
+
+.st-shell p,
+.st-shell li {
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 575px) {
+    .st-actions .st-btn {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .st-details {
+        scroll-margin-top: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .st-shell *,
+    .st-shell *::before,
+    .st-shell *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}
