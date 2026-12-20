@@ -144,7 +144,7 @@
     border-radius: 999px;
 }
 
-/* ---------- 4. Buttons and chips -------------------------------------------- */
+/* ---------- 4. Buttons and chips ----------- */
 
 .st-btn {
     display: inline-block;
@@ -317,7 +317,7 @@
 .st-node--locked    { background: var(--st-navy); border: 1.5px solid var(--st-muted-border); }
 .st-node--locked .st-node__title { color: var(--st-lavender); }
 
-/* Dim prerequisites highlighted by the script (Stage 3) */
+/* Dim prerequisites highlighted by the script  */
 .st-node.is-prereq { box-shadow: 0 0 0 2px rgba(172, 161, 237, .55); }
 
 @media (max-width: 699px) {
@@ -352,7 +352,7 @@
 .st-swatch--available { background: var(--st-navy-2); border: 2.5px solid var(--st-purple); }
 .st-swatch--upcoming  { border: 1.5px dashed var(--st-lavender); }
 
-/* ---------- 10. Details panel ------------------------------------------------ */
+/* ---------- 10. Details panel ---------------------- */
 
 .st-details {
     background: var(--st-navy-2);
@@ -379,7 +379,7 @@
 .st-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
 .st-actions form { margin: 0; }
 
-/* ---------- 11. Empty state -------------------------------------------------- */
+/* ---------- 11. Empty state ------------------------------------ */
 
 .st-empty {
     text-align: center;
@@ -388,7 +388,7 @@
     border-radius: 12px;
 }
 
-/* ---------- 12. Small screens ------------------------------------------------ */
+/* ---------- 12. Small screens ------------------------- */
 
 @media (max-width: 575px) {
     .st-shell { padding: 14px; border-radius: 12px; }
@@ -401,7 +401,7 @@
     .st-selector .form-select { min-width: 0; flex: 1 1 auto; }
 }
 
-/* ---------- Arrows drawn by skilltree.js --------- */
+/* ---------- 13. Arrows drawn by skilltree.js ---------------------- */
 
 /* The SVG sits BEHIND the nodes; the HTML on top stays clickable. */
 .st-svg {
@@ -432,3 +432,73 @@
 /* The details panel can be hidden/shown with the hidden attribute. */
 .st-detail[hidden],
 .st-details__placeholder[hidden] { display: none; }
+
+/* ---------- 14. Lesson page --------------------------------------- */
+
+.st-crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--st-lavender);
+    margin-bottom: 14px;
+}
+
+.st-lesson-head { margin-bottom: 20px; }
+
+.st-lead { font-size: 15px; margin-bottom: 16px; }
+
+.st-lesson-main { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+
+.st-card {
+    background: var(--st-navy-2);
+    border: 1px solid var(--st-card-border);
+    border-radius: 12px;
+    padding: 16px;
+}
+.st-card .st-section-title { margin-bottom: 12px; }
+.st-card iframe, .st-card video { border: 0; border-radius: 8px; background: #000; }
+
+.st-resource { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 14px; }
+
+.st-links { list-style: none; padding: 0; margin: 0; font-size: 13.5px; }
+.st-links li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--st-divider); }
+.st-links li:last-child { border-bottom: 0; }
+
+.st-lesson-side .st-detail__h:first-of-type { margin-top: 18px; }
+
+/* ---------- 15. Landing page ---------------- */
+
+.st-title--xl { font-size: 40px; margin-bottom: 6px; }
+
+.st-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    align-items: center;
+    padding: 12px 0 32px;
+}
+
+@media (min-width: 900px) {
+    .st-hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 40px; padding: 28px 0 40px; }
+    .st-title--xl { font-size: 52px; }
+}
+
+.st-hero__text .st-lead { font-size: 18px; font-weight: 600; }
+.st-hero__text .st-actions { margin-top: 20px; }
+
+.st-hero__tree { margin: 0; max-width: 380px; width: 100%; justify-self: center; }
+
+/* The example tree is for looking at only. */
+.st-preview .st-node { pointer-events: none; cursor: default; }
+.st-preview .st-level:last-child { margin-bottom: 0; }
+
+.st-steps {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    margin-top: 16px;
+}
+@media (min-width: 800px) { .st-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.st-legend--wide { justify-content: flex-start; border-top: 0; margin-top: 12px; padding-top: 0; }

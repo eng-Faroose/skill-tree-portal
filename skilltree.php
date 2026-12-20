@@ -7,9 +7,9 @@
  *
  *   Semester root -> course branches -> skills (rows by level)
  *
- * Stage 2: everything is rendered by PHP. Every node is a normal link to
+ * everything is rendered by PHP. Every node is a normal link to
  * lesson.php, so the page already works without JavaScript.
- * Stage 3 (assets/js/skilltree.js) adds the SVG arrows and the details panel.
+ * (assets/js/skilltree.js) adds the SVG arrows and the details panel.
  *
  * URL: skilltree.php?semester_id=ID&skill=ID   (both optional)
  */
@@ -203,7 +203,7 @@ require __DIR__ . '/includes/header.php';
             </ul>
         </section>
 
-        <!-- D. Skill details panel (filled in by skilltree.js, Stage 3) -->
+        <!-- D. Skill details panel (filled in by skilltree.js) -->
         <aside class="st-details" id="st-details" aria-live="polite">
             <p class="st-kicker"><span class="st-badge">2</span> Skill details</p>
             <div class="st-details__placeholder" id="st-details-empty">
@@ -264,7 +264,7 @@ require __DIR__ . '/includes/header.php';
                         <a class="st-btn st-btn--outline" href="lesson.php?id=<?= (int) $skill['id'] ?>">Open lesson</a>
 
                         <?php if ($skill['status'] === 'available'): ?>
-                            <!-- Handled by lesson.php (Stage 4): re-checks prerequisites on the server -->
+                            <!-- Handled by lesson.php: re-checks prerequisites on the server -->
                             <form method="post" action="lesson.php?id=<?= (int) $skill['id'] ?>">
                                 <input type="hidden" name="action" value="complete">
                                 <input type="hidden" name="skill_id" value="<?= (int) $skill['id'] ?>">
