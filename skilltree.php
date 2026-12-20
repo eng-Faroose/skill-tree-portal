@@ -216,16 +216,12 @@ require __DIR__ . '/includes/header.php';
                 <?php
                 $resources = getSkillResources($pdo, (int) $skill['id']);
                 $missing   = st_prerequisite_titles($tree, $skill, true);
-                $deadline  = st_format_deadline($skill['deadline']);
                 ?>
                 <article class="st-detail" id="st-detail-<?= (int) $skill['id'] ?>" data-skill-id="<?= (int) $skill['id'] ?>" hidden>
                     <h2 class="st-detail__title"><?= st_e($skill['title']) ?></h2>
                     <div class="st-chips">
                         <span class="st-chip"><?= st_e(st_type_label($skill['type'])) ?></span>
                         <span class="st-chip st-chip--<?= st_e($skill['status']) ?>"><?= st_e(st_status_label($skill['status'])) ?></span>
-                        <?php if ($deadline !== ''): ?>
-                            <span class="st-chip">Due <?= st_e($deadline) ?></span>
-                        <?php endif; ?>
                     </div>
 
                     <?php if ($skill['description'] !== ''): ?>

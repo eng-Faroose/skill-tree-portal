@@ -40,19 +40,27 @@ if ($selectedSemester === null && $semesters) {
 }
 
 $courses = getCourses($pdo, $selectedSemester);
-$progress = getUserProgress($pdo, $userId);
-$totalSkills = (int)($progress['total_skills'] ?? 0);
-$completedSkills = (int)($progress['completed_skills'] ?? 0);
-$percent = (float)($progress['progress_percentage'] ?? 0);
 
 $nextSkill = null;
+$totalSkills = 0;
+$completedSkills = 0;
+$skillsByCourse = [];
+
 foreach ($courses as $course) {
-    foreach (getCourseSkills($pdo, (int)$course['id'], $userId) as $skill) {
-        if ((int)$skill['is_completed'] === 0 && (int)$skill['is_unlocked'] === 1 && $nextSkill === null) {
+    $skills = getCourseSkills($pdo, (int)$course['id'], $userId);
+    $skillsByCourse[(int)$course['id']] = $skills;
+
+    foreach ($skills as $skill) {
+        $totalSkills++;
+        if ((int)$skill['is_completed'] === 1) {
+            $completedSkills++;
+        } elseif ((int)$skill['is_unlocked'] === 1 && $nextSkill === null) {
             $nextSkill = ['skill' => $skill, 'course' => $course];
         }
     }
 }
+
+$percent = $totalSkills > 0 ? $completedSkills * 100 / $totalSkills : 0.0;
 
 $pageTitle = 'Dashboard';
 require __DIR__ . '/includes/header.php';
@@ -103,9 +111,9 @@ require __DIR__ . '/includes/header.php';
 <?php else: ?>
     <?php foreach ($courses as $course): ?>
         <?php
-        $skills = getCourseSkills($pdo, (int)$course['id'], $userId);
-        $courseProgress = getUserProgress($pdo, $userId, (int)$course['id']);
-        $coursePercent = (float)($courseProgress['progress_percentage'] ?? 0);
+        $skills = $skillsByCourse[(int)$course['id']] ?? [];
+        $courseDone = count(array_filter($skills, fn($s) => (int)$s['is_completed'] === 1));
+        $coursePercent = count($skills) > 0 ? $courseDone * 100 / count($skills) : 0.0;
         ?>
         <div class="card stp-card mb-4">
             <div class="card-body">

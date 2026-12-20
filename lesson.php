@@ -101,7 +101,7 @@ $tree      = st_build_semester_tree($pdo, $semesterId, $userId);
 $skill     = $tree['skills_by_id'][$skillId];
 $status    = $skill['status'];
 $resources = getSkillResources($pdo, $skillId);
-$deadline  = st_format_deadline($skill['deadline']);
+$submission = $skill['type'] !== 'lesson' ? getSkillSubmission($pdo, $userId, $skillId) : null;
 $course    = null;
 foreach ($tree['courses'] as $candidate) {
     if ($candidate['id'] === $skill['course_id']) {
@@ -135,9 +135,6 @@ require __DIR__ . '/includes/header.php';
         <div class="st-chips mt-2">
             <span class="st-chip"><?= st_e(st_type_label($skill['type'])) ?></span>
             <span class="st-chip st-chip--<?= st_e($status) ?>"><?= st_e(st_status_label($status)) ?></span>
-            <?php if ($deadline !== ''): ?>
-                <span class="st-chip">Due <?= st_e($deadline) ?></span>
-            <?php endif; ?>
         </div>
     </header>
 
@@ -188,6 +185,9 @@ require __DIR__ . '/includes/header.php';
 
             <?php if ($status === 'completed'): ?>
                 <p><strong>You completed this skill.</strong></p>
+                <?php if ($submission): ?>
+                    <p class="small mb-0"><strong>Your answer:</strong><br><?= nl2br(st_e($submission['answer'])) ?></p>
+                <?php endif; ?>
             <?php elseif ($status === 'available'): ?>
                 <p class="mb-2">All prerequisites are done. Finish the material, then mark it complete.</p>
                 <form method="post" action="lesson.php?id=<?= (int) $skillId ?>">

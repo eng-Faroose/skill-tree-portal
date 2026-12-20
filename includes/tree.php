@@ -315,8 +315,7 @@ function st_progress(int $done, int $total): array
  * ]
  *
  * Each skill: id, course_id, title, description, type, instructions,
- *   deadline (null until the schema gets that column), position, status, level,
- *   prerequisite_ids, missing_prerequisite_ids.
+ *   position, status, level, prerequisite_ids, missing_prerequisite_ids.
  */
 function st_build_semester_tree(PDO $pdo, int $semesterId, int $userId, array $semesterRow = []): array
 {
@@ -378,7 +377,6 @@ function st_build_semester_tree(PDO $pdo, int $semesterId, int $userId, array $s
                 'description'              => (string) ($row['description'] ?? ''),
                 'type'                     => st_normalize_type($row['skill_type'] ?? ''),
                 'instructions'             => (string) ($row['instructions'] ?? ''),
-                'deadline'                 => $row['deadline'] ?? null,
                 'position'                 => (int) $row['position'],
                 'status'                   => $status,
                 'level'                    => $levels[$id] ?? 0,
@@ -437,16 +435,6 @@ function st_safe_url($url): string
 {
     $url = trim((string) $url);
     return preg_match('#^https?://#i', $url) ? $url : '';
-}
-
-/** Format a deadline for display, or '' when there is none. */
-function st_format_deadline($deadline): string
-{
-    if (empty($deadline)) {
-        return '';
-    }
-    $time = strtotime((string) $deadline);
-    return $time ? date('j M Y', $time) : '';
 }
 
 /**

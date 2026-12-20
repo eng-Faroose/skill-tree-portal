@@ -49,8 +49,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($position < 1) {
             flash('warning', 'Position must be 1 or more.');
         } else {
-            createSkill($pdo, $courseId, $title, $description, $type, $instructions, $position);
-            flash('success', 'Skill added.');
+            $skillId = createSkill($pdo, $courseId, $title, $description, $type, $instructions, $position);
+
+            try {
+                foreach ((array)($_POST['prerequisite_ids'] ?? []) as $prereqId) {
+                    $prereqId = (int)$prereqId;
+                    if ($prereqId > 0) {
+                        addSkillDependency($pdo, $skillId, $prereqId);
+                    }
+                }
+                flash('success', 'Skill added.');
+            } catch (Throwable $e) {
+                flash('warning', 'Skill added, but the prerequisites were not valid.');
+            }
         }
 
         header('Location: ' . $redirect);
@@ -178,6 +189,17 @@ require __DIR__ . '/includes/header.php';
                                 <div class="col-12">
                                     <label class="form-label" for="instructions">Lesson text</label>
                                     <textarea class="form-control" id="instructions" name="instructions" rows="3"></textarea>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="prerequisite_ids">Prerequisites (optional)</label>
+                                    <select class="form-select" id="prerequisite_ids" name="prerequisite_ids[]" multiple size="4">
+                                        <?php foreach ($courseData as $item): ?>
+                                            <?php foreach ($item['skills'] as $existing): ?>
+                                                <option value="<?= (int)$existing['id'] ?>"><?= htmlspecialchars($item['course']['title'] . ' — ' . $existing['title']) ?></option>
+                                            <?php endforeach; ?>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <div class="form-text">Hold Ctrl to pick more than one. Leave empty to make it available at once.</div>
                                 </div>
                             </div>
                             <button class="btn btn-success mt-3" type="submit">Add lesson</button>

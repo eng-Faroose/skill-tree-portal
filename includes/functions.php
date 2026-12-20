@@ -25,7 +25,7 @@ function getCourses(PDO $pdo, ?int $semesterId = null): array
         $params[] = $semesterId;
     }
 
-    $sql .= ' ORDER BY s.id, c.title';
+    $sql .= ' ORDER BY s.id, c.id';
 
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
@@ -243,6 +243,9 @@ function createSkill(
     if ($title === '') {
         throw new InvalidArgumentException('Skill title is required.');
     }
+    if (!in_array($skillType, ['lesson', 'exercise', 'project'], true)) {
+        throw new InvalidArgumentException('Unknown skill type.');
+    }
     if ($position < 1) {
         throw new InvalidArgumentException('Position must be greater than zero.');
     }
@@ -272,4 +275,14 @@ function addSkillResource(PDO $pdo, int $skillId, string $title, string $url, st
 function deleteSkill(PDO $pdo, int $skillId): void
 {
     $pdo->prepare('DELETE FROM skills WHERE id = ?')->execute([$skillId]);
+}
+
+function addSkillDependency(PDO $pdo, int $skillId, int $prerequisiteSkillId): void
+{
+    if ($skillId === $prerequisiteSkillId) {
+        throw new InvalidArgumentException('A skill cannot require itself.');
+    }
+
+    $stmt = $pdo->prepare('INSERT IGNORE INTO skill_dependencies (skill_id, prerequisite_skill_id) VALUES (?, ?)');
+    $stmt->execute([$skillId, $prerequisiteSkillId]);
 }

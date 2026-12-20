@@ -55,7 +55,7 @@ CREATE TABLE skills (
     course_id BIGINT UNSIGNED NOT NULL,
     title VARCHAR(255) NOT NULL,
     description TEXT,
-    skill_type VARCHAR(100) NOT NULL DEFAULT 'lesson',
+    skill_type ENUM('lesson', 'exercise', 'project') NOT NULL DEFAULT 'lesson',
     instructions TEXT,
     position INT NOT NULL DEFAULT 0,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
