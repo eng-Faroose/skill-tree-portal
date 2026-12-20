@@ -1,1 +1,402 @@
-/* Owner: Mohammad Ahmed (branch: ahmed) */
+/* Owner: Mohammad Ahmed (branch: student-pages) */
+
+/*
+ * skilltree.css
+ * -----------------------------------------------------------------------------
+ * Styles for the student pages (skilltree.php, lesson.php, index.php).
+ * header.php loads this file on EVERY page, so every rule is scoped to
+ * classes that start with ".st-". Nothing here changes other people's pages.
+ *
+ * The colours come from the design brief (section 9). style.css (light theme)
+ * has no tokens yet, so they are defined here as --st-* variables on .st-shell.
+ * Bootstrap handles layout, progress bars and forms. Tailwind utility classes
+ * are used on the nodes for small layout details. This file carries every
+ * essential style so the page still looks right if the Tailwind CDN is slow.
+ */
+
+/* ---------- 1. Design tokens and the dark "shell" ---------------------------- */
+
+.st-shell {
+    --st-navy: #1C2849;
+    --st-navy-2: #24325E;
+    --st-purple: #866CF2;
+    --st-purple-deep: #6851E1;
+    --st-lavender: #ACA1ED;
+    --st-offwhite: #EFF1FC;
+    --st-yellow: #EDE090;
+    --st-divider: #3a4675;
+    --st-card-border: #34437a;
+    --st-muted-border: #4a5580;
+
+    position: relative;
+    color: var(--st-offwhite);
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    border-radius: 16px;
+    padding: 24px;
+    background:
+        radial-gradient(circle at 100% 0%, rgba(134, 108, 242, .22), transparent 42%),
+        radial-gradient(circle at 0% 100%, rgba(104, 81, 225, .14), transparent 38%),
+        var(--st-navy);
+}
+
+.st-shell a { color: var(--st-lavender); }
+.st-shell a:hover { color: var(--st-offwhite); }
+
+.st-muted { color: var(--st-lavender); }
+
+/* ---------- 2. Typography ---------------------------------------------------- */
+
+.st-title {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin: 0;
+}
+
+.st-section-title {
+    font-size: 15px;
+    font-weight: 700;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--st-divider);
+}
+
+.st-kicker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--st-lavender);
+    margin-bottom: 4px;
+}
+
+.st-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    background: var(--st-purple-deep);
+    color: var(--st-offwhite);
+    font-size: 10px;
+    letter-spacing: 0;
+}
+
+/* ---------- 3. Header, selector, summary ------------------------------------ */
+
+.st-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.st-selector { min-width: 240px; }
+
+.st-selector .form-select {
+    background-color: var(--st-navy-2);
+    border-color: var(--st-card-border);
+    color: var(--st-offwhite);
+}
+
+.st-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: stretch;
+    margin-bottom: 24px;
+}
+
+.st-summary__bar,
+.st-summary__stat {
+    background: var(--st-navy-2);
+    border: 1px solid var(--st-card-border);
+    border-radius: 12px;
+    padding: 14px 16px;
+}
+
+.st-summary__bar { flex: 1 1 320px; }
+
+.st-summary__stat {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-width: 130px;
+}
+
+.st-summary__num { font-size: 28px; font-weight: 800; line-height: 1; }
+.st-percent { font-size: 13px; font-weight: 700; }
+
+/* Bootstrap progress bar recoloured: track navy, fill purple, fully rounded */
+.st-shell .progress {
+    height: 8px;
+    background: var(--st-navy);
+    border-radius: 999px;
+}
+.st-shell .progress-bar {
+    background: var(--st-purple);
+    border-radius: 999px;
+}
+
+/* ---------- 4. Buttons and chips -------------------------------------------- */
+
+.st-btn {
+    display: inline-block;
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.5;
+    text-decoration: none;
+    cursor: pointer;
+    min-height: 34px;
+}
+
+.st-btn--primary {
+    background: var(--st-purple-deep);
+    border: 1px solid var(--st-purple-deep);
+    color: var(--st-offwhite) !important;
+}
+.st-btn--primary:hover { background: var(--st-purple); border-color: var(--st-purple); }
+
+.st-btn--outline {
+    background: transparent;
+    border: 1px solid var(--st-purple);
+    color: var(--st-offwhite) !important;
+}
+.st-btn--outline:hover { background: rgba(134, 108, 242, .2); }
+
+.st-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+
+.st-chip {
+    border: 1px solid var(--st-purple);
+    border-radius: 999px;
+    padding: 1px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+.st-chip--completed { background: var(--st-purple-deep); border-color: var(--st-purple-deep); }
+.st-chip--upcoming  { border-style: dashed; border-color: var(--st-lavender); }
+.st-chip--locked    { border-color: var(--st-muted-border); color: var(--st-lavender); }
+
+/* ---------- 5. Page layout: tree + details ---------------------------------- */
+
+.st-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+}
+
+@media (min-width: 1100px) {
+    .st-layout { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+    .st-details { position: sticky; top: 16px; }
+}
+
+.st-tree { position: relative; min-width: 0; }
+
+/* ---------- 6. Semester root node ------------------------------------------- */
+
+.st-root-wrap { display: flex; justify-content: center; margin-bottom: 36px; }
+
+.st-root {
+    background: var(--st-purple-deep);
+    border: 1px solid var(--st-purple-deep);
+    border-radius: 9px;
+    padding: 10px 28px;
+    text-align: center;
+    font-size: 15px;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+}
+
+.st-root__label {
+    font-size: 10.5px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    opacity: .85;
+}
+
+/* ---------- 7. Course containers -------------------------------------------- */
+
+.st-courses {
+    display: grid;
+    grid-template-columns: 1fr;               /* phones: stacked */
+    gap: 20px;
+    align-items: start;
+}
+
+@media (min-width: 700px)  { .st-courses { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1500px) { .st-courses { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.st-course {
+    border: 1.5px solid var(--st-muted-border);
+    border-radius: 12px;
+    padding: 14px;
+}
+
+.st-course__head {
+    background: var(--st-navy-2);
+    border: 1px solid var(--st-purple);
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-bottom: 18px;
+}
+
+.st-course__title { font-size: 13px; font-weight: 700; margin: 0 0 6px; }
+
+.st-course__progress { display: flex; align-items: center; gap: 10px; }
+.st-course__progress .progress { flex: 1; height: 6px; }
+
+/* ---------- 8. Rows and nodes ------------------------------------------------ */
+
+.st-level {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 32px;                    /* room for the arrows */
+}
+.st-level:last-child { margin-bottom: 4px; }
+
+/* No-JS fallback: a small arrow between rows. Hidden once skilltree.js draws SVG arrows. */
+.st-level + .st-level::before {
+    content: "\25BC";
+    position: absolute;
+    top: -26px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    color: var(--st-lavender);
+}
+.st-tree.st-has-svg .st-level + .st-level::before { display: none; }
+
+.st-node {
+    position: relative;
+    flex: 1 1 150px;
+    max-width: 190px;
+    min-height: 44px;                       /* comfortable touch size */
+    padding: 7px 12px;
+    border-radius: 9px;
+    border: 1.5px solid var(--st-muted-border);
+    background: var(--st-navy);
+    color: var(--st-offwhite) !important;
+    text-decoration: none !important;
+    line-height: 1.25;
+    transition: filter .15s ease, box-shadow .15s ease;
+}
+
+.st-node:hover { filter: brightness(1.15); }
+
+.st-node:focus-visible,
+.st-node.is-selected {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(134, 108, 242, .35);
+}
+
+.st-node__title { font-size: 12.5px; font-weight: 600; display: flex; gap: 6px; align-items: center; }
+.st-node__meta  { font-size: 10.5px; color: var(--st-lavender); }
+
+.st-icon { flex: none; }
+
+/* The four states. Border style + icon + text line back up the colour. */
+.st-node--completed { background: var(--st-purple-deep); border-color: var(--st-purple-deep); }
+.st-node--completed .st-node__meta { color: var(--st-offwhite); opacity: .85; }
+
+.st-node--available { background: var(--st-navy-2); border: 2.5px solid var(--st-purple); }
+
+.st-node--upcoming  { background: var(--st-navy); border: 1.5px dashed var(--st-lavender); }
+
+.st-node--locked    { background: var(--st-navy); border: 1.5px solid var(--st-muted-border); }
+.st-node--locked .st-node__title { color: var(--st-lavender); }
+
+/* Dim prerequisites highlighted by the script (Stage 3) */
+.st-node.is-prereq { box-shadow: 0 0 0 2px rgba(172, 161, 237, .55); }
+
+@media (max-width: 699px) {
+    .st-node { max-width: none; min-height: 48px; }
+}
+
+/* ---------- 9. Legend -------------------------------------------------------- */
+
+.st-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 18px;
+    list-style: none;
+    margin: 24px 0 0;
+    padding: 12px 0 0;
+    border-top: 1px solid var(--st-divider);
+    font-size: 12px;
+}
+
+.st-legend li { display: flex; align-items: center; gap: 8px; }
+
+.st-swatch {
+    display: inline-block;
+    width: 26px;
+    height: 14px;
+    border-radius: 5px;
+    border: 1.5px solid var(--st-muted-border);
+    background: var(--st-navy);
+}
+.st-swatch--completed { background: var(--st-purple-deep); border-color: var(--st-purple-deep); }
+.st-swatch--available { background: var(--st-navy-2); border: 2.5px solid var(--st-purple); }
+.st-swatch--upcoming  { border: 1.5px dashed var(--st-lavender); }
+
+/* ---------- 10. Details panel ------------------------------------------------ */
+
+.st-details {
+    background: var(--st-navy-2);
+    border: 1px solid var(--st-card-border);
+    border-radius: 12px;
+    padding: 16px;
+    min-width: 0;
+}
+
+.st-details__placeholder { padding: 8px 0; }
+
+.st-detail__title { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 8px; }
+.st-detail__h {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--st-lavender);
+    margin: 14px 0 4px;
+}
+.st-detail__list { padding-left: 18px; margin: 0; font-size: 13px; }
+.st-detail { font-size: 13.5px; }
+
+.st-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+.st-actions form { margin: 0; }
+
+/* ---------- 11. Empty state -------------------------------------------------- */
+
+.st-empty {
+    text-align: center;
+    padding: 48px 16px;
+    border: 1.5px dashed var(--st-muted-border);
+    border-radius: 12px;
+}
+
+/* ---------- 12. Small screens ------------------------------------------------ */
+
+@media (max-width: 575px) {
+    .st-shell { padding: 14px; border-radius: 12px; }
+    .st-title { font-size: 24px; }
+    .st-root-wrap { margin-bottom: 20px; }
+}
+
+@media (max-width: 575px) {
+    .st-selector { width: 100%; min-width: 0; }
+    .st-selector .form-select { min-width: 0; flex: 1 1 auto; }
+}

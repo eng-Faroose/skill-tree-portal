@@ -426,3 +426,43 @@ function st_prerequisite_titles(array $tree, array $skill, bool $onlyMissing = t
     }
     return $titles;
 }
+
+/* ============================================================================
+ * 6. Small view helpers (added in Stage 2)
+ * ========================================================================= */
+
+/**
+ * Only allow http(s) links in href/src attributes. Anything else
+ * (javascript:, data:, empty) returns '' so the caller can skip it.
+ */
+function st_safe_url($url): string
+{
+    $url = trim((string) $url);
+    return preg_match('#^https?://#i', $url) ? $url : '';
+}
+
+/** Format a deadline for display, or '' when there is none. */
+function st_format_deadline($deadline): string
+{
+    if (empty($deadline)) {
+        return '';
+    }
+    $time = strtotime((string) $deadline);
+    return $time ? date('j M Y', $time) : '';
+}
+
+/**
+ * Small inline SVG icon shown inside a node. Colour is never the only signal,
+ * so completed nodes get a check mark and locked nodes get a padlock.
+ * Returns '' for statuses that need no icon.
+ */
+function st_status_icon(string $status): string
+{
+    if ($status === 'completed') {
+        return '<svg class="st-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+    if ($status === 'locked') {
+        return '<svg class="st-icon" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+    }
+    return '';
+}
