@@ -9,6 +9,22 @@ body {
     font-weight: 700;
 }
 
+/* Tailwind's .collapse utility sets visibility: collapse, hiding the open Bootstrap menu. */
+.navbar .navbar-collapse {
+    visibility: visible;
+}
+
+/* Tailwind preflight strips link colour and underline; restore inside page content only,
+   so navbar links keep their own styling. */
+main a {
+    color: #0d6efd;
+    text-decoration: underline;
+}
+
+main a:hover {
+    color: #0a58ca;
+}
+
 .stp-card {
     border: 1px solid #e3e8ef;
     border-radius: .75rem;

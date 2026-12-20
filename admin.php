@@ -1,399 +1,237 @@
-
-<?php
+<?php // Owner: Jana Mohamed (branch: dashboard-admin)
 
 require_once __DIR__ . '/includes/init.php';
 require_once __DIR__ . '/includes/functions.php';
 
 require_admin();
-
 $user = current_user();
 
-/* 1. Get Semesters */
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = $_POST['action'] ?? '';
+    $semesterId = (int)($_POST['semester_id'] ?? 0);
+    $redirect = 'admin.php' . ($semesterId > 0 ? '?semester_id=' . $semesterId : '');
 
-$semesterStmt = $pdo->query("
-    SELECT id, title, academic_year, semester_number
-    FROM semesters
-    ORDER BY academic_year DESC, semester_number DESC
-");
+    if ($action === 'add_course') {
+        $title = trim($_POST['course_title'] ?? '');
+        $description = trim($_POST['course_description'] ?? '');
 
-$semesters = $semesterStmt->fetchAll(PDO::FETCH_ASSOC);
+        $stmt = $pdo->prepare('SELECT id FROM semesters WHERE id = ?');
+        $stmt->execute([$semesterId]);
 
-/* 2. Add New Course */
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_course'])) {
-
-    $semesterId = (int) ($_POST['semester_id'] ?? 0);
-    $courseTitle = trim($_POST['course_title'] ?? '');
-    $courseDescription = trim($_POST['course_description'] ?? '');
-
-    if ($semesterId <= 0 || $courseTitle === '') {
-
-        flash('warning', 'Please select a semester and enter a course title.');
-
-    } else {
-
-        $checkSemester = $pdo->prepare("
-            SELECT id
-            FROM semesters
-            WHERE id = ?
-        ");
-
-        $checkSemester->execute([$semesterId]);
-
-        if (!$checkSemester->fetch()) {
-
-            flash('warning', 'The selected semester does not exist.');
-
+        if ($semesterId <= 0 || !$stmt->fetch()) {
+            flash('warning', 'Select a valid semester.');
+        } elseif ($title === '') {
+            flash('warning', 'Course title is required.');
         } else {
-
-            try {
-
-                $insertCourse = $pdo->prepare("
-                    INSERT INTO courses (semester_id, title, description)
-                    VALUES (?, ?, ?)
-                ");
-
-                $insertCourse->execute([
-                    $semesterId,
-                    $courseTitle,
-                    $courseDescription
-                ]);
-
-                flash('success', 'Course added successfully.');
-
-            } catch (PDOException $e) {
-
-                flash('error', 'Could not add the course.');
-
-            }
+            createCourse($pdo, $semesterId, $title, $description);
+            flash('success', 'Course added.');
         }
+
+        header('Location: ' . $redirect);
+        exit;
     }
 
-    header('Location: admin.php?semester_id=' . $semesterId);
-    exit;
+    if ($action === 'add_skill') {
+        $courseId = (int)($_POST['course_id'] ?? 0);
+        $title = trim($_POST['skill_title'] ?? '');
+        $description = trim($_POST['skill_description'] ?? '');
+        $type = trim($_POST['skill_type'] ?? 'lesson');
+        $instructions = trim($_POST['instructions'] ?? '');
+        $position = (int)($_POST['position'] ?? 0);
+
+        $stmt = $pdo->prepare('SELECT id FROM courses WHERE id = ? AND semester_id = ?');
+        $stmt->execute([$courseId, $semesterId]);
+
+        if (!$stmt->fetch()) {
+            flash('warning', 'Select a valid course.');
+        } elseif ($title === '') {
+            flash('warning', 'Skill title is required.');
+        } elseif ($position < 1) {
+            flash('warning', 'Position must be 1 or more.');
+        } else {
+            createSkill($pdo, $courseId, $title, $description, $type, $instructions, $position);
+            flash('success', 'Skill added.');
+        }
+
+        header('Location: ' . $redirect);
+        exit;
+    }
+
+    if ($action === 'delete_skill') {
+        $skillId = (int)($_POST['skill_id'] ?? 0);
+        if ($skillId > 0) {
+            deleteSkill($pdo, $skillId);
+            flash('success', 'Skill deleted.');
+        }
+        header('Location: ' . $redirect);
+        exit;
+    }
 }
 
-/* 3. Select Semester */
+$semesters = getSemesters($pdo);
 
 $selectedSemester = null;
-
 if (isset($_GET['semester_id']) && is_numeric($_GET['semester_id'])) {
-
-    $requestedSemester = (int) $_GET['semester_id'];
-
     foreach ($semesters as $semester) {
-
-        if ((int) $semester['id'] === $requestedSemester) {
-
-            $selectedSemester = $requestedSemester;
+        if ((int)$semester['id'] === (int)$_GET['semester_id']) {
+            $selectedSemester = (int)$semester['id'];
             break;
         }
     }
 }
-
-if ($selectedSemester === null && !empty($semesters)) {
-    $selectedSemester = (int) $semesters[0]['id'];
+if ($selectedSemester === null && $semesters) {
+    $selectedSemester = (int)$semesters[0]['id'];
 }
 
-/* 4. Get Courses */
-
-$courses = [];
-
-if ($selectedSemester !== null) {
-
-    $courseStmt = $pdo->prepare("
-        SELECT id, title, description
-        FROM courses
-        WHERE semester_id = ?
-        ORDER BY id ASC
-    ");
-
-    $courseStmt->execute([$selectedSemester]);
-
-    $courses = $courseStmt->fetchAll(PDO::FETCH_ASSOC);
-}
-
-/* 5. Get Skills */
+$courses = $selectedSemester !== null ? getCourses($pdo, $selectedSemester) : [];
 
 $courseData = [];
-
 foreach ($courses as $course) {
-
-    $skillStmt = $pdo->prepare("
-        SELECT id, title, description, skill_type, position
-        FROM skills
-        WHERE course_id = ?
-        ORDER BY position ASC
-    ");
-
-    $skillStmt->execute([(int) $course['id']]);
-
-    $skills = $skillStmt->fetchAll(PDO::FETCH_ASSOC);
-
-    $courseData[] = [
-        'course' => $course,
-        'skills' => $skills
-    ];
+    $stmt = $pdo->prepare('SELECT id, title, description, skill_type, position FROM skills WHERE course_id = ? ORDER BY position, id');
+    $stmt->execute([(int)$course['id']]);
+    $courseData[] = ['course' => $course, 'skills' => $stmt->fetchAll()];
 }
 
-/* 6. Get Messages */
-
-$messages = get_flashes();
-
-/* 7. Escape HTML */
-
-function escapeHtml($value): string
-{
-    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-}
-
+$pageTitle = 'Admin';
+require __DIR__ . '/includes/header.php';
 ?>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Admin</h1>
+        <p class="text-muted mb-0">Add courses and text lessons, delete lessons.</p>
+    </div>
+    <form method="get" action="admin.php" class="d-flex align-items-center gap-2">
+        <label class="form-label mb-0" for="semester_id">Semester</label>
+        <select class="form-select" name="semester_id" id="semester_id" onchange="this.form.submit()">
+            <?php foreach ($semesters as $semester): ?>
+                <option value="<?= (int)$semester['id'] ?>" <?= $selectedSemester === (int)$semester['id'] ? 'selected' : '' ?>>
+                    <?= htmlspecialchars($semester['title'] . ' — ' . $semester['academic_year']) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+    </form>
+</div>
 
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Dashboard</title>
-
-    <link rel="stylesheet" href="assets/css/dashboard.css">
-</head>
-
-<body>
-
-<header class="dashboard-header">
-
-    <div class="header-content">
-
-        <a href="admin.php" class="logo">Skill Tree Admin</a>
-
-        <div class="user-info">
-
-            <span>
-                Welcome, <?= escapeHtml($user['full_name'] ?? 'Admin') ?>
-            </span>
-
-            <a href="logout.php" class="logout-link">Logout</a>
-
+<?php if (!$semesters): ?>
+    <div class="alert alert-info">No semesters in the database. Import database/seed.sql first.</div>
+<?php else: ?>
+    <div class="row g-4 mb-4">
+        <div class="col-lg-5">
+            <div class="card stp-card h-100">
+                <div class="card-body">
+                    <h2 class="h5 mb-3">Add course</h2>
+                    <form method="post" action="admin.php">
+                        <input type="hidden" name="action" value="add_course">
+                        <input type="hidden" name="semester_id" value="<?= (int)$selectedSemester ?>">
+                        <div class="mb-3">
+                            <label class="form-label" for="course_title">Title</label>
+                            <input class="form-control" type="text" id="course_title" name="course_title" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="course_description">Description</label>
+                            <textarea class="form-control" id="course_description" name="course_description" rows="2"></textarea>
+                        </div>
+                        <button class="btn btn-success" type="submit">Add course</button>
+                    </form>
+                </div>
+            </div>
         </div>
-
+        <div class="col-lg-7">
+            <div class="card stp-card h-100">
+                <div class="card-body">
+                    <h2 class="h5 mb-3">Add text lesson</h2>
+                    <?php if (!$courses): ?>
+                        <p class="text-muted mb-0">Add a course first.</p>
+                    <?php else: ?>
+                        <form method="post" action="admin.php">
+                            <input type="hidden" name="action" value="add_skill">
+                            <input type="hidden" name="semester_id" value="<?= (int)$selectedSemester ?>">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="course_id">Course</label>
+                                    <select class="form-select" id="course_id" name="course_id" required>
+                                        <?php foreach ($courses as $course): ?>
+                                            <option value="<?= (int)$course['id'] ?>"><?= htmlspecialchars($course['title']) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label" for="skill_type">Type</label>
+                                    <select class="form-select" id="skill_type" name="skill_type">
+                                        <option value="lesson">Lesson</option>
+                                        <option value="exercise">Exercise</option>
+                                        <option value="project">Project</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label" for="position">Position</label>
+                                    <input class="form-control" type="number" id="position" name="position" min="1" value="1" required>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="skill_title">Title</label>
+                                    <input class="form-control" type="text" id="skill_title" name="skill_title" required>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="skill_description">Short description</label>
+                                    <input class="form-control" type="text" id="skill_description" name="skill_description">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="instructions">Lesson text</label>
+                                    <textarea class="form-control" id="instructions" name="instructions" rows="3"></textarea>
+                                </div>
+                            </div>
+                            <button class="btn btn-success mt-3" type="submit">Add lesson</button>
+                        </form>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
     </div>
 
-</header>
-
-<main class="dashboard-container">
-
-    <section class="welcome-section">
-
-        <h1>Admin Dashboard</h1>
-
-        <p>Manage semesters, courses, and learning skills.</p>
-
-    </section>
-
-    <?php foreach ($messages as $message): ?>
-
-        <div class="message">
-
-            <?= escapeHtml($message['message']) ?>
-
-        </div>
-
-    <?php endforeach; ?>
-
-
-    <?php if (empty($semesters)): ?>
-
-        <section class="empty-state">
-
-            <h2>No Semesters Available</h2>
-
-            <p>There are no semesters in the database yet.</p>
-
-        </section>
-
+    <?php if (!$courses): ?>
+        <div class="alert alert-info">No courses in this semester yet.</div>
     <?php else: ?>
+        <?php foreach ($courseData as $item): ?>
+            <div class="card stp-card mb-4">
+                <div class="card-body">
+                    <h2 class="h5 mb-1"><?= htmlspecialchars($item['course']['title']) ?></h2>
+                    <p class="text-muted small mb-3"><?= htmlspecialchars($item['course']['description'] ?? '') ?></p>
 
-        <section class="semester-section">
-
-            <div class="section-heading">
-
-                <h2>Manage Courses</h2>
-
-                <form action="admin.php" method="GET">
-
-                    <label for="semester_id">Select Semester</label>
-
-                    <select
-                        name="semester_id"
-                        id="semester_id"
-                        onchange="this.form.submit()"
-                    >
-
-                        <?php foreach ($semesters as $semester): ?>
-
-                            <option
-                                value="<?= (int) $semester['id'] ?>"
-                                <?= $selectedSemester === (int) $semester['id'] ? 'selected' : '' ?>
-                            >
-
-                                <?= escapeHtml($semester['title']) ?>
-                                -
-                                <?= escapeHtml($semester['academic_year']) ?>
-
-                            </option>
-
-                        <?php endforeach; ?>
-
-                    </select>
-
-                </form>
-
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Pos</th>
+                                    <th>Title</th>
+                                    <th>Type</th>
+                                    <th class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            <?php if (!$item['skills']): ?>
+                                <tr><td colspan="4" class="text-muted">No lessons in this course yet.</td></tr>
+                            <?php endif; ?>
+                            <?php foreach ($item['skills'] as $skill): ?>
+                                <tr>
+                                    <td><?= (int)$skill['position'] ?></td>
+                                    <td><?= htmlspecialchars($skill['title']) ?></td>
+                                    <td><?= htmlspecialchars($skill['skill_type']) ?></td>
+                                    <td class="text-end">
+                                        <form method="post" action="admin.php" onsubmit="return confirm('Delete this lesson and its dependent links?');">
+                                            <input type="hidden" name="action" value="delete_skill">
+                                            <input type="hidden" name="semester_id" value="<?= (int)$selectedSemester ?>">
+                                            <input type="hidden" name="skill_id" value="<?= (int)$skill['id'] ?>">
+                                            <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
-
-
-            <!-- 8. Add Course Form -->
-
-            <section class="course-form-section">
-
-                <h2>Add New Course</h2>
-
-                <form action="admin.php" method="POST">
-
-                    <input
-                        type="hidden"
-                        name="semester_id"
-                        value="<?= $selectedSemester ?>"
-                    >
-
-                    <div>
-
-                        <label for="course_title">Course Name</label>
-
-                        <input
-                            type="text"
-                            name="course_title"
-                            id="course_title"
-                            placeholder="Enter course name"
-                            required
-                        >
-
-                    </div>
-
-                    <div>
-
-                        <label for="course_description">Course Description</label>
-
-                        <textarea
-                            name="course_description"
-                            id="course_description"
-                            placeholder="Enter course description"
-                        ></textarea>
-
-                    </div>
-
-                    <button type="submit" name="add_course">
-                        Add Course
-                    </button>
-
-                </form>
-
-            </section>
-
-
-            <!-- 9. Display Courses -->
-
-            <?php if (empty($courseData)): ?>
-
-                <div class="empty-state">
-
-                    <h3>No Courses Available</h3>
-
-                    <p>There are no courses in this semester yet.</p>
-
-                </div>
-
-            <?php else: ?>
-
-                <div class="courses-container">
-
-                    <?php foreach ($courseData as $item): ?>
-
-                        <?php
-                        $course = $item['course'];
-                        $skills = $item['skills'];
-                        ?>
-
-                        <article class="course-card">
-
-                            <div class="course-header">
-
-                                <div>
-
-                                    <h3>
-                                        <?= escapeHtml($course['title']) ?>
-                                    </h3>
-
-                                    <p>
-                                        <?= escapeHtml($course['description'] ?? '') ?>
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                            <div class="skills-list">
-
-                                <h4>Course Skills</h4>
-
-                                <?php if (empty($skills)): ?>
-
-                                    <p>No skills added to this course yet.</p>
-
-                                <?php else: ?>
-
-                                    <?php foreach ($skills as $skill): ?>
-
-                                        <div class="skill-card">
-
-                                            <div class="skill-information">
-
-                                                <h5>
-                                                    <?= escapeHtml($skill['title']) ?>
-                                                </h5>
-
-                                                <p>
-                                                    <?= escapeHtml($skill['description'] ?? '') ?>
-                                                </p>
-
-                                                <span class="skill-type">
-                                                    <?= escapeHtml($skill['skill_type'] ?? 'Skill') ?>
-                                                </span>
-
-                                            </div>
-
-                                        </div>
-
-                                    <?php endforeach; ?>
-
-                                <?php endif; ?>
-
-                            </div>
-
-                        </article>
-
-                    <?php endforeach; ?>
-
-                </div>
-
-            <?php endif; ?>
-
-        </section>
-
+        <?php endforeach; ?>
     <?php endif; ?>
-
-</main>
-
-</body>
-</html>
+<?php endif; ?>
+<?php require __DIR__ . '/includes/footer.php'; ?>

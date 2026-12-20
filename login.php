@@ -22,17 +22,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (!$errors) {
-        $stmt = $pdo->prepare('SELECT id, full_name, email, role, password_hash FROM users WHERE email = ?');
+        $stmt = $pdo->prepare('SELECT id, name, email, user_role, password FROM users WHERE email = ?');
         $stmt->execute([$email]);
         $user = $stmt->fetch();
 
-        if ($user && password_verify($password, $user['password_hash'])) {
+        $valid = $user && password_verify($password, (string)$user['password']);
+
+        if ($valid) {
             session_regenerate_id(true);
             $_SESSION['user'] = [
                 'id' => (int)$user['id'],
-                'full_name' => $user['full_name'],
+                'full_name' => $user['name'],
                 'email' => $user['email'],
-                'role' => $user['role'],
+                'role' => $user['user_role'],
             ];
             header('Location: dashboard.php');
             exit;

@@ -1,539 +1,186 @@
-
-<?php
+<?php // Owner: Jana Mohamed (branch: dashboard-admin)
 
 require_once __DIR__ . '/includes/init.php';
 require_once __DIR__ . '/includes/functions.php';
 
 require_login();
-
 $user = current_user();
-$userId = (int) $user['id'];
-
-$selectedSemester = null;
-$errors = [];
-$successMessage = '';
-
-/* 1. Get Semesters */
-
-$semesterStmt = $pdo->query("
-    SELECT id, title, academic_year, semester_number
-    FROM semesters
-    ORDER BY academic_year DESC, semester_number DESC
-");
-
-$semesters = $semesterStmt->fetchAll(PDO::FETCH_ASSOC);
-
-/* 2. Select Semester */
-
-if (isset($_GET['semester_id']) && is_numeric($_GET['semester_id'])) {
-    $selectedSemester = (int) $_GET['semester_id'];
-} elseif (!empty($semesters)) {
-    $selectedSemester = (int) $semesters[0]['id'];
-}
-
-/* 3. Complete Skill */
+$userId = (int)$user['id'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['complete_skill'])) {
-
-    $skillId = (int) ($_POST['skill_id'] ?? 0);
-    $semesterId = (int) ($_POST['semester_id'] ?? 0);
+    $skillId = (int)($_POST['skill_id'] ?? 0);
+    $semesterId = (int)($_POST['semester_id'] ?? 0);
 
     try {
-        completeSkill($pdo, $userId, $skillId);
-
-        header('Location: dashboard.php?semester_id=' . $semesterId);
-        exit;
-
+        completeSkill($pdo, $userId, $skillId, $_POST['answer'] ?? null);
+        flash('success', 'Skill marked as completed.');
+    } catch (DomainException $e) {
+        flash('warning', $e->getMessage());
     } catch (Throwable $e) {
-        $errors[] = 'Unable to complete this skill. Please try again.';
+        flash('danger', 'Could not complete that skill. Please try again.');
     }
+
+    header('Location: dashboard.php?semester_id=' . $semesterId);
+    exit;
 }
 
-/* 4. Get Courses and Progress */
+$semesters = getSemesters($pdo);
+
+$selectedSemester = null;
+if (isset($_GET['semester_id']) && is_numeric($_GET['semester_id'])) {
+    foreach ($semesters as $semester) {
+        if ((int)$semester['id'] === (int)$_GET['semester_id']) {
+            $selectedSemester = (int)$semester['id'];
+            break;
+        }
+    }
+}
+if ($selectedSemester === null && $semesters) {
+    $selectedSemester = (int)$semesters[0]['id'];
+}
 
 $courses = getCourses($pdo, $selectedSemester);
-
 $progress = getUserProgress($pdo, $userId);
+$totalSkills = (int)($progress['total_skills'] ?? 0);
+$completedSkills = (int)($progress['completed_skills'] ?? 0);
+$percent = (float)($progress['progress_percentage'] ?? 0);
 
-$totalSkills = (int) ($progress['total_skills'] ?? 0);
-$completedSkills = (int) ($progress['completed_skills'] ?? 0);
-$progressPercentage = (float) ($progress['progress_percentage'] ?? 0);
-
-/* 5. Get Skills for Each Course */
-
-$courseData = [];
 $nextSkill = null;
-
 foreach ($courses as $course) {
-
-    $skills = getCourseSkills(
-        $pdo,
-        (int) $course['id'],
-        $userId
-    );
-
-    $courseData[] = [
-        'course' => $course,
-        'skills' => $skills
-    ];
-
-    foreach ($skills as $skill) {
-
-        if (
-            (int) $skill['is_completed'] === 0 &&
-            (int) $skill['is_unlocked'] === 1 &&
-            $nextSkill === null
-        ) {
-            $nextSkill = [
-                'skill' => $skill,
-                'course' => $course
-            ];
+    foreach (getCourseSkills($pdo, (int)$course['id'], $userId) as $skill) {
+        if ((int)$skill['is_completed'] === 0 && (int)$skill['is_unlocked'] === 1 && $nextSkill === null) {
+            $nextSkill = ['skill' => $skill, 'course' => $course];
         }
     }
 }
 
-/* 6. Escape HTML */
-
-function escapeHtml($value): string
-{
-    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-}
-
+$pageTitle = 'Dashboard';
+require __DIR__ . '/includes/header.php';
 ?>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Welcome, <?= htmlspecialchars($user['full_name']) ?></h1>
+        <p class="text-muted mb-0">Read the skill, then mark it complete to unlock the next one.</p>
+    </div>
+    <form method="get" action="dashboard.php" class="d-flex align-items-center gap-2">
+        <label class="form-label mb-0" for="semester_id">Semester</label>
+        <select class="form-select" name="semester_id" id="semester_id" onchange="this.form.submit()">
+            <?php foreach ($semesters as $semester): ?>
+                <option value="<?= (int)$semester['id'] ?>" <?= $selectedSemester === (int)$semester['id'] ? 'selected' : '' ?>>
+                    <?= htmlspecialchars($semester['title'] . ' — ' . $semester['academic_year']) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+    </form>
+</div>
 
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Student Dashboard</title>
-
-    <link rel="stylesheet" href="assets/css/dashboard.css">
-</head>
-
-<body>
-
-    <header class="dashboard-header">
-
-        <div class="header-content">
-
-            <a href="dashboard.php" class="logo">
-                Skill Tree
-            </a>
-
-            <div class="user-info">
-                <span>
-                    Welcome, <?= escapeHtml($user['full_name'] ?? 'Student') ?>
-                </span>
-
-                <a href="logout.php" class="logout-link">
-                    Logout
-                </a>
-            </div>
-
+<div class="card stp-card mb-4">
+    <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+            <strong><?= $completedSkills ?> / <?= $totalSkills ?> skills completed</strong>
+            <span><?= round($percent) ?>%</span>
         </div>
+        <div class="progress" role="progressbar" aria-label="Overall progress" aria-valuenow="<?= (int)round($percent) ?>" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar bg-success" style="width: <?= max(0, min(100, $percent)) ?>%"></div>
+        </div>
+    </div>
+</div>
 
-    </header>
+<?php if ($nextSkill): ?>
+    <div class="card stp-card mb-4 border-start border-4 border-success">
+        <div class="card-body">
+            <p class="small text-muted mb-1">Next up — <?= htmlspecialchars($nextSkill['course']['title']) ?></p>
+            <h2 class="h5 mb-1"><?= htmlspecialchars($nextSkill['skill']['title']) ?></h2>
+            <p class="text-muted mb-0"><?= htmlspecialchars($nextSkill['skill']['description'] ?? '') ?></p>
+        </div>
+    </div>
+<?php endif; ?>
 
-
-    <main class="dashboard-container">
-
-        <section class="welcome-section">
-
-            <h1>Student Dashboard</h1>
-
-            <p>
-                Keep learning, complete your skills, and track your progress.
-            </p>
-
-        </section>
-
-
-        <?php if (!empty($errors)): ?>
-
-            <div class="message error-message">
-
-                <?php foreach ($errors as $error): ?>
-
-                    <p><?= escapeHtml($error) ?></p>
-
-                <?php endforeach; ?>
-
-            </div>
-
-        <?php endif; ?>
-
-
-        <!-- Overall Progress -->
-
-        <section class="progress-section">
-
-            <div class="section-heading">
-                <h2>Your Overall Progress</h2>
-            </div>
-
-            <div class="progress-card">
-
-                <div class="progress-info">
-
+<?php if (!$semesters): ?>
+    <div class="alert alert-info">No semesters yet. An admin can add one in the database.</div>
+<?php elseif (!$courses): ?>
+    <div class="alert alert-info">No courses in this semester yet. An admin can add one from <a href="admin.php">admin.php</a>.</div>
+<?php else: ?>
+    <?php foreach ($courses as $course): ?>
+        <?php
+        $skills = getCourseSkills($pdo, (int)$course['id'], $userId);
+        $courseProgress = getUserProgress($pdo, $userId, (int)$course['id']);
+        $coursePercent = (float)($courseProgress['progress_percentage'] ?? 0);
+        ?>
+        <div class="card stp-card mb-4">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
                     <div>
-                        <h3><?= $completedSkills ?> / <?= $totalSkills ?></h3>
-                        <p>Completed Skills</p>
+                        <h2 class="h5 mb-1"><?= htmlspecialchars($course['title']) ?></h2>
+                        <p class="text-muted small mb-2"><?= htmlspecialchars($course['description'] ?? '') ?></p>
                     </div>
-
-                    <div class="progress-percentage">
-                        <?= escapeHtml($progressPercentage) ?>%
-                    </div>
-
+                    <span class="badge text-bg-secondary"><?= round($coursePercent) ?>%</span>
                 </div>
 
-                <div class="progress-bar">
-
-                    <div
-                        class="progress-fill"
-                        style="width: <?= max(0, min(100, $progressPercentage)) ?>%;"
-                    ></div>
-
+                <div class="progress mb-3" role="progressbar" aria-label="Course progress" aria-valuenow="<?= (int)round($coursePercent) ?>" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar" style="width: <?= max(0, min(100, $coursePercent)) ?>%"></div>
                 </div>
 
-            </div>
-
-        </section>
-
-
-        <!-- What Should I Do Now? -->
-
-        <section class="next-skill-section">
-
-            <h2>What Should I Do Now?</h2>
-
-            <?php if ($nextSkill !== null): ?>
-
-                <div class="next-skill-card">
-
-                    <p class="course-name">
-                        <?= escapeHtml($nextSkill['course']['title']) ?>
-                    </p>
-
-                    <h3>
-                        <?= escapeHtml($nextSkill['skill']['title']) ?>
-                    </h3>
-
-                    <p>
-                        <?= escapeHtml($nextSkill['skill']['description'] ?? '') ?>
-                    </p>
-
-                    <span class="status available">
-                        Available
-                    </span>
-
-                </div>
-
-            <?php else: ?>
-
-                <div class="next-skill-card">
-
-                    <h3>No available skills right now</h3>
-
-                    <p>
-                        There are no incomplete and unlocked skills in this semester.
-                        Complete the required skills to unlock the next ones.
-                    </p>
-
-                </div>
-
-            <?php endif; ?>
-
-        </section>
-
-
-        <!-- Semester Selection -->
-
-        <section class="semester-section">
-
-            <div class="section-heading">
-
-                <h2>Your Courses</h2>
-
-                <form action="dashboard.php" method="GET">
-
-                    <label for="semester_id">
-                        Select Semester
-                    </label>
-
-                    <select
-                        name="semester_id"
-                        id="semester_id"
-                        onchange="this.form.submit()"
-                    >
-
-                        <?php foreach ($semesters as $semester): ?>
-
-                            <option
-                                value="<?= (int) $semester['id'] ?>"
-                                <?= $selectedSemester === (int) $semester['id'] ? 'selected' : '' ?>
-                            >
-
-                                <?= escapeHtml($semester['title']) ?>
-                                -
-                                <?= escapeHtml($semester['academic_year']) ?>
-
-                            </option>
-
-                        <?php endforeach; ?>
-
-                    </select>
-
-                </form>
-
-            </div>
-
-
-            <?php if (empty($courses)): ?>
-
-                <div class="empty-state">
-
-                    <h3>No courses available</h3>
-
-                    <p>
-                        There are no courses in this semester yet.
-                    </p>
-
-                </div>
-
-            <?php else: ?>
-
-                <div class="courses-container">
-
-                    <?php foreach ($courseData as $item): ?>
-
-                        <?php
-
-                        $course = $item['course'];
-                        $skills = $item['skills'];
-
-                        $courseProgress = getUserProgress(
-                            $pdo,
-                            $userId,
-                            (int) $course['id']
-                        );
-
-                        $coursePercentage = (float) (
-                            $courseProgress['progress_percentage'] ?? 0
-                        );
-
-                        ?>
-
-                        <article class="course-card">
-
-                            <div class="course-header">
-
-                                <div>
-
-                                    <h3>
-                                        <?= escapeHtml($course['title']) ?>
-                                    </h3>
-
-                                    <p>
-                                        <?= escapeHtml($course['description'] ?? '') ?>
-                                    </p>
-
-                                </div>
-
-                                <span class="course-percentage">
-                                    <?= escapeHtml($coursePercentage) ?>%
-                                </span>
-
-                            </div>
-
-
-                            <div class="progress-bar">
-
-                                <div
-                                    class="progress-fill"
-                                    style="width: <?= max(0, min(100, $coursePercentage)) ?>%;"
-                                ></div>
-
-                            </div>
-
-
-                            <!-- Skills -->
-
-                            <div class="skills-list">
-
-                                <h4>Skills</h4>
-
-                                <?php if (empty($skills)): ?>
-
-                                    <p>No skills added to this course yet.</p>
-
-                                <?php else: ?>
-
-                                    <?php foreach ($skills as $skill): ?>
-
-                                        <?php
-
-                                        $isCompleted = (int) $skill['is_completed'] === 1;
-                                        $isUnlocked = (int) $skill['is_unlocked'] === 1;
-
-                                        ?>
-
-                                        <div class="skill-card">
-
-                                            <div class="skill-information">
-
-                                                <h5>
-                                                    <?= escapeHtml($skill['title']) ?>
-                                                </h5>
-
-                                                <p>
-                                                    <?= escapeHtml($skill['description'] ?? '') ?>
-                                                </p>
-
-                                                <span class="skill-type">
-                                                    <?= escapeHtml($skill['skill_type'] ?? 'Skill') ?>
-                                                </span>
-
-                                            </div>
-
-
-                                            <div class="skill-status">
-
-                                                <?php if ($isCompleted): ?>
-
-                                                    <span class="status completed">
-                                                        Completed
-                                                    </span>
-
-                                                <?php elseif ($isUnlocked): ?>
-
-                                                    <span class="status available">
-                                                        Available
-                                                    </span>
-
-                                                <?php else: ?>
-
-                                                    <span class="status locked">
-                                                        Locked
-                                                    </span>
-
-                                                <?php endif; ?>
-
-                                            </div>
-
-
-                                            <?php if ($isUnlocked): ?>
-
-                                                <div class="skill-details">
-
-                                                    <?php if (!empty($skill['instructions'])): ?>
-
-                                                        <p>
-                                                            <?= nl2br(escapeHtml($skill['instructions'])) ?>
-                                                        </p>
-
-                                                    <?php endif; ?>
-
-
-                                                    <?php if (!empty($skill['video_url'])): ?>
-
-                                                        <a
-                                                            href="<?= escapeHtml($skill['video_url']) ?>"
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                        >
-                                                            Watch Video
-                                                        </a>
-
-                                                    <?php endif; ?>
-
-
-                                                    <?php
-
-                                                    $resources = getSkillResources(
-                                                        $pdo,
-                                                        (int) $skill['id']
-                                                    );
-
-                                                    ?>
-
-                                                    <?php if (!empty($resources)): ?>
-
-                                                        <div class="resources-list">
-
-                                                            <h6>Learning Resources</h6>
-
-                                                            <?php foreach ($resources as $resource): ?>
-
-                                                                <a
-                                                                    href="<?= escapeHtml($resource['url']) ?>"
-                                                                    target="_blank"
-                                                                    rel="noopener noreferrer"
-                                                                >
-                                                                    <?= escapeHtml($resource['title']) ?>
-                                                                </a>
-
-                                                            <?php endforeach; ?>
-
-                                                        </div>
-
-                                                    <?php endif; ?>
-
-
-                                                    <?php if (!$isCompleted): ?>
-
-                                                        <form method="POST" action="dashboard.php">
-
-                                                            <input
-                                                                type="hidden"
-                                                                name="skill_id"
-                                                                value="<?= (int) $skill['id'] ?>"
-                                                            >
-
-                                                            <input
-                                                                type="hidden"
-                                                                name="semester_id"
-                                                                value="<?= (int) $selectedSemester ?>"
-                                                            >
-
-                                                            <button
-                                                                type="submit"
-                                                                name="complete_skill"
-                                                                class="complete-button"
-                                                            >
-                                                                Mark as Completed
-                                                            </button>
-
-                                                        </form>
-
-                                                    <?php endif; ?>
-
-                                                </div>
-
-                                            <?php endif; ?>
-
-                                        </div>
-
+                <?php if (!$skills): ?>
+                    <p class="text-muted mb-0">No skills in this course yet.</p>
+                <?php endif; ?>
+
+                <?php foreach ($skills as $skill): ?>
+                    <?php
+                    $isCompleted = (int)$skill['is_completed'] === 1;
+                    $isUnlocked = (int)$skill['is_unlocked'] === 1;
+                    $badge = $isCompleted ? 'success' : ($isUnlocked ? 'primary' : 'secondary');
+                    $label = $isCompleted ? 'Completed' : ($isUnlocked ? 'Available' : 'Locked');
+                    ?>
+                    <div class="border rounded p-3 mb-2 <?= $isUnlocked ? '' : 'bg-light text-muted' ?>">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <h3 class="h6 mb-1"><?= htmlspecialchars($skill['title']) ?></h3>
+                            <span class="badge text-bg-<?= $badge ?>"><?= $label ?></span>
+                        </div>
+                        <p class="small text-muted mb-0"><?= htmlspecialchars($skill['description'] ?? '') ?></p>
+
+                        <?php if ($isUnlocked): ?>
+                            <?php if (!empty($skill['instructions'])): ?>
+                                <p class="small mt-3 mb-2"><?= nl2br(htmlspecialchars($skill['instructions'])) ?></p>
+                            <?php endif; ?>
+
+                            <?php $resources = getSkillResources($pdo, (int)$skill['id']); ?>
+                            <?php if ($resources): ?>
+                                <p class="small mb-2">
+                                    <strong>Resources:</strong>
+                                    <?php foreach ($resources as $resource): ?>
+                                        <a href="<?= htmlspecialchars($resource['url']) ?>" target="_blank" rel="noopener noreferrer"><?= htmlspecialchars($resource['title']) ?></a>
                                     <?php endforeach; ?>
+                                </p>
+                            <?php endif; ?>
 
-                                <?php endif; ?>
+                            <?php $needsAnswer = $skill['skill_type'] !== 'lesson'; ?>
+                            <?php $submission = $needsAnswer ? getSkillSubmission($pdo, $userId, (int)$skill['id']) : null; ?>
 
-                            </div>
+                            <?php if ($submission): ?>
+                                <p class="small mt-3 mb-2"><strong>Your answer:</strong><br><?= nl2br(htmlspecialchars($submission['answer'])) ?></p>
+                            <?php endif; ?>
 
-                        </article>
-
-                    <?php endforeach; ?>
-
-                </div>
-
-            <?php endif; ?>
-
-        </section>
-
-    </main>
-
-</body>
-
-</html>
+                            <?php if (!$isCompleted): ?>
+                                <form method="post" action="dashboard.php">
+                                    <input type="hidden" name="skill_id" value="<?= (int)$skill['id'] ?>">
+                                    <input type="hidden" name="semester_id" value="<?= (int)$selectedSemester ?>">
+                                    <?php if ($needsAnswer && !$submission): ?>
+                                        <div class="mt-3 mb-2">
+                                            <label class="form-label small" for="answer_<?= (int)$skill['id'] ?>">Your answer (required)</label>
+                                            <textarea class="form-control form-control-sm" id="answer_<?= (int)$skill['id'] ?>" name="answer" rows="3" required></textarea>
+                                        </div>
+                                    <?php endif; ?>
+                                    <button class="btn btn-sm btn-success mt-2" type="submit" name="complete_skill" value="1">Mark as completed</button>
+                                </form>
+                            <?php endif; ?>
+                        <?php else: ?>
+                            <p class="small mb-0 mt-2">Complete the skills before this one to unlock it.</p>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    <?php endforeach; ?>
+<?php endif; ?>
+<?php require __DIR__ . '/includes/footer.php'; ?>

@@ -19,6 +19,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($fullName === '') {
         $errors[] = 'Enter your full name.';
     }
+    if (mb_strlen($fullName) > 150) {
+        $errors[] = 'Name is too long (150 characters max).';
+    }
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $errors[] = 'Enter a valid email address.';
     }
@@ -27,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (!$errors) {
-        $stmt = $pdo->prepare('INSERT INTO users (full_name, email, password_hash, role) VALUES (?, ?, ?, ?)');
+        $stmt = $pdo->prepare('INSERT INTO users (name, email, password, user_role) VALUES (?, ?, ?, ?)');
         try {
             $stmt->execute([$fullName, $email, password_hash($password, PASSWORD_DEFAULT), 'student']);
         } catch (PDOException $e) {
