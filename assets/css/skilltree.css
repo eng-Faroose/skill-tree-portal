@@ -400,3 +400,35 @@
     .st-selector { width: 100%; min-width: 0; }
     .st-selector .form-select { min-width: 0; flex: 1 1 auto; }
 }
+
+/* ---------- Arrows drawn by skilltree.js --------- */
+
+/* The SVG sits BEHIND the nodes; the HTML on top stays clickable. */
+.st-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: visible;
+}
+
+.st-root-wrap,
+.st-courses { position: relative; z-index: 1; }
+
+.st-edge {
+    fill: none;
+    stroke: var(--st-lavender, #ACA1ED);
+    stroke-width: 1.6;
+    transition: opacity .15s ease;
+}
+
+.st-arrowhead { fill: var(--st-lavender, #ACA1ED); }
+
+/* With a node selected: its arrows turn purple, the rest fade back. */
+.st-svg.has-selection .st-edge { opacity: .3; }
+.st-svg.has-selection .st-edge.is-active { opacity: 1; stroke: var(--st-purple, #866CF2); stroke-width: 2.2; }
+
+/* The details panel can be hidden/shown with the hidden attribute. */
+.st-detail[hidden],
+.st-details__placeholder[hidden] { display: none; }
